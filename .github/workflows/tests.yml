@@ -1,0 +1,29 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  propagation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - run: luac5.1 -p init.lua route.lua tests/route_test.lua tests/engine_probe/init.lua tools/showcase/init.lua
+      - run: lua5.1 tests/route_test.lua
+  engine:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: sudo apt-get update && sudo apt-get install -y minetest minetest-data
+      - run: bash tests/engine_smoke.sh
+  assets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install Pillow==11.0.0
+      - run: |
+          python tools/build_assets.py
+          test -z "$(git status --porcelain -- models textures)"
